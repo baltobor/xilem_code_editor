@@ -157,7 +157,7 @@ fn build_layout(
     }
     builder.build_into(target, text);
     target.break_all_lines(max_advance);
-    target.align(max_advance, TextAlign::Start, TextAlignOptions::default());
+    target.align(TextAlign::Start, TextAlignOptions::default());
 }
 
 /// The first characters of `text`, to identify a paragraph in logs.

@@ -81,7 +81,6 @@ impl GutterControl for LineNumbersControl {
             let mut num_layout = builder.build(&num_text);
             num_layout.break_all_lines(Some(align_width as f32));
             num_layout.align(
-                Some(align_width as f32),
                 parley::Alignment::End,
                 parley::AlignmentOptions::default(),
             );

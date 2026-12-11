@@ -21,6 +21,7 @@ pub fn scroll_anchor<State, Action, V>(
 where
     V: WidgetView<State, Action>,
     State: 'static,
+    Action: 'static,
 {
     ScrollAnchorView {
         child,

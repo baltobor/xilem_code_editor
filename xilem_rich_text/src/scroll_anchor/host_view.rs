@@ -18,6 +18,7 @@ pub fn scroll_host<State, Action, V>(child: V) -> ScrollHostView<V, State, Actio
 where
     V: WidgetView<State, Action>,
     State: 'static,
+    Action: 'static,
 {
     ScrollHostView {
         child,
