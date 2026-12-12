@@ -45,9 +45,11 @@ const MAX_WIDTH: f64 = 480.0;
 /// Minimum balloon width.
 const MIN_WIDTH: f64 = 200.0;
 /// Horizontal and vertical inner padding.
-const PAD: f64 = 10.0;
+pub(crate) const PAD: f64 = 10.0;
 /// Gap between rendered paragraphs.
 const PARA_GAP: f64 = 6.0;
+/// How far the background of a code block reaches into the padding.
+const CODE_BLEED: f64 = 4.0;
 /// Corner radius.
 const RADIUS: f64 = 6.0;
 
@@ -310,6 +312,12 @@ pub fn paint_quick_help_balloon(
     let inner_y = balloon_y + PAD;
     let inner_h = balloon_h - PAD * 2.0;
 
+    painter.push_fill_clip(Rect::new(
+        inner_x - CODE_BLEED,
+        inner_y,
+        inner_x + content_width + CODE_BLEED,
+        inner_y + inner_h,
+    ));
     for rl in &rendered {
         let line_top = inner_y + rl.y - scroll_offset;
         let line_bottom = line_top + rl.height;
@@ -326,9 +334,9 @@ pub fn paint_quick_help_balloon(
         // Draw code block background tint
         if rl.is_code {
             let code_rect = Rect::new(
-                inner_x - 4.0,
+                inner_x - CODE_BLEED,
                 line_top.max(inner_y),
-                inner_x + content_width + 4.0,
+                inner_x + content_width + CODE_BLEED,
                 line_bottom.min(inner_y + inner_h),
             );
             painter.fill(code_rect, theme_code_bg).draw();
@@ -342,6 +350,7 @@ pub fn paint_quick_help_balloon(
             false,
         );
     }
+    painter.pop_clip();
 
     // ── Scroll indicator (thin bar on the right edge) ───────────────────────
     if content_height + PAD * 2.0 > balloon_h + 1.0 {

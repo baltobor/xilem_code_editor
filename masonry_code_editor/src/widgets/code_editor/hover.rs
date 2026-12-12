@@ -35,9 +35,7 @@ impl CodeEditorWidget {
                 self.hover
                     .pointer_moved(None, Point::new(f64::MAX, f64::MAX), now)
             }
-            PointerEvent::Down(..) | PointerEvent::Scroll(..) => {
-                self.hover.dismiss().then_some(HoverEffect::Hide)
-            }
+            PointerEvent::Down(..) => self.hover.dismiss().then_some(HoverEffect::Hide),
             _ => None,
         };
         self.handle_hover_effect(effect, |action| {
@@ -49,6 +47,33 @@ impl CodeEditorWidget {
         if self.hover.next_deadline().is_some() {
             ctx.request_anim_frame();
         }
+    }
+
+    /// The wheel turned at `pos`: scroll the balloon under the pointer. Returns `false` when
+    /// there is none, so the wheel is for the editor.
+    ///
+    /// The balloon takes the wheel even at its end; otherwise the code behind it would start to
+    /// scroll.
+    pub(super) fn scroll_balloon_at(
+        &mut self,
+        ctx: &mut EventCtx<'_>,
+        pos: Point,
+        delta_y: f64,
+    ) -> bool {
+        if self.quick_help.is_visible() && self.quick_help.contains(pos) {
+            if let Some(offset) = self.quick_help.scroll_by(delta_y) {
+                ctx.submit_action::<CodeEditorAction>(CodeEditorAction::QuickHelpScroll { offset });
+                ctx.request_render();
+            }
+        } else if self.hover.contains(pos) {
+            if self.hover.scroll_by(delta_y) {
+                ctx.request_render();
+            }
+        } else {
+            return false;
+        }
+        ctx.set_handled();
+        true
     }
 
     /// Typing hides the popup (modifier keys alone don't).

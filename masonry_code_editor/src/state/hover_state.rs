@@ -9,12 +9,14 @@ use std::time::Instant;
 use code_editor_core::timing::{HoverEffect, HoverTimer, PopupTiming};
 use masonry::kurbo::{Point, Rect};
 
+use super::BalloonScroll;
+
 pub struct HoverState {
     timer: HoverTimer,
     /// (anchor offset, markdown) from the host.
     content: Option<(usize, String)>,
-    /// Painted popup, for hit-testing; `Rect::ZERO` when not shown.
-    rect: Rect,
+    /// Painted geometry and scroll offset.
+    balloon: BalloonScroll,
 }
 
 impl Default for HoverState {
@@ -22,7 +24,7 @@ impl Default for HoverState {
         Self {
             timer: HoverTimer::new(PopupTiming::default()),
             content: None,
-            rect: Rect::ZERO,
+            balloon: BalloonScroll::default(),
         }
     }
 }
@@ -37,18 +39,18 @@ impl HoverState {
         pos: Point,
         now: Instant,
     ) -> Option<HoverEffect> {
-        if self.rect.contains(pos) {
+        if self.balloon.contains(pos) {
             self.timer.over_popover();
             return None;
         }
         let effect = self.timer.hover_at(anchor, now);
-        if anchor.is_none() && self.rect != Rect::ZERO {
-            self.timer.approach(distance(self.rect, pos), now);
+        if anchor.is_none() && self.balloon.rect() != Rect::ZERO {
+            self.timer.approach(distance(self.balloon.rect(), pos), now);
         }
         self.apply(effect)
     }
 
-    /// Typing, scrolling, a click, focus loss or Esc: hide immediately.
+    /// Typing, scrolling the editor, a click, focus loss or Esc: hide immediately.
     /// Returns whether a popup was visible.
     pub fn dismiss(&mut self) -> bool {
         let effect = self.timer.dismiss();
@@ -64,6 +66,7 @@ impl HoverState {
     pub fn set_content(&mut self, anchor: usize, markdown: Option<String>, now: Instant) {
         self.timer.content_arrived(anchor, markdown.is_some(), now);
         self.content = markdown.map(|text| (anchor, text));
+        self.balloon.set_offset(0.0);
     }
 
     /// (anchor, markdown) while the popup is visible.
@@ -79,14 +82,29 @@ impl HoverState {
         self.timer.next_deadline()
     }
 
-    pub fn set_painted_rect(&mut self, rect: Rect) {
-        self.rect = rect;
+    /// Record the popup's painted geometry; `Rect::ZERO` when it is not shown.
+    pub fn set_painted_geometry(&mut self, rect: Rect, content_height: f64) {
+        self.balloon.set_painted_geometry(rect, content_height);
+    }
+
+    pub fn contains(&self, pos: Point) -> bool {
+        self.balloon.contains(pos)
+    }
+
+    pub fn scroll(&self) -> f64 {
+        self.balloon.offset()
+    }
+
+    /// The wheel turned over the popup: keep it open and scroll it. Returns whether it moved.
+    pub fn scroll_by(&mut self, delta_y: f64) -> bool {
+        self.timer.over_popover();
+        self.balloon.scroll_by(delta_y).is_some()
     }
 
     fn apply(&mut self, effect: Option<HoverEffect>) -> Option<HoverEffect> {
         if effect == Some(HoverEffect::Hide) {
             self.content = None;
-            self.rect = Rect::ZERO;
+            self.balloon = BalloonScroll::default();
         }
         effect
     }

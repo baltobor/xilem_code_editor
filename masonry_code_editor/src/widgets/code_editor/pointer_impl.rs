@@ -76,34 +76,6 @@ impl CodeEditorWidget {
         // We handle scroll events internally to ensure gutter and content use the
         // same scroll position in the same paint call - no sync delays.
         if let PointerEvent::Scroll(PointerScrollEvent { delta, state, .. }) = event {
-            // If the pointer is over the Quick Help balloon, scroll that
-            // instead of the editor viewport.
-            if self.quick_help.is_visible() {
-                let scroll_pos = ctx.local_position(state.position);
-                if self.quick_help.contains(scroll_pos) {
-                    let scale_factor = ctx.scale_factor();
-                    let line_px = PhysicalPosition {
-                        x: 120.0 * scale_factor,
-                        y: 120.0 * scale_factor,
-                    };
-                    let page_px = PhysicalPosition {
-                        x: self.scroll.viewport_size().width * scale_factor,
-                        y: self.scroll.viewport_size().height * scale_factor,
-                    };
-                    let delta_px = delta.to_pixel_delta(line_px, page_px);
-                    let masonry::dpi::LogicalPosition { y, .. } =
-                        delta_px.to_logical::<f64>(scale_factor);
-                    if let Some(new_scroll) = self.quick_help.scroll_by(-y) {
-                        ctx.submit_action::<CodeEditorAction>(CodeEditorAction::QuickHelpScroll {
-                            offset: new_scroll,
-                        });
-                        ctx.request_render();
-                        ctx.set_handled();
-                    }
-                    return;
-                }
-            }
-
             let scale_factor = ctx.scale_factor();
             let line_px = PhysicalPosition {
                 x: 120.0 * scale_factor,
@@ -116,6 +88,15 @@ impl CodeEditorWidget {
             let delta_px = delta.to_pixel_delta(line_px, page_px);
             let masonry::dpi::LogicalPosition { x, y } = delta_px.to_logical::<f64>(scale_factor);
             let scroll_delta = Vec2::new(-x, -y);
+
+            let pos = ctx.local_position(state.position);
+            if self.scroll_balloon_at(ctx, pos, scroll_delta.y) {
+                return;
+            }
+            // The popup belongs to a word that now moves away.
+            if self.hover.dismiss() {
+                ctx.request_render();
+            }
 
             if self.scroll.pan_by(scroll_delta) {
                 ctx.request_render();

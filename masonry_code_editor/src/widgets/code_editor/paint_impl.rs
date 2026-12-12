@@ -417,17 +417,22 @@ impl CodeEditorWidget {
                 self.quick_help
                     .set_painted_geometry(result.balloon_rect, result.content_height);
             }
+            self.hover
+                .set_painted_geometry(masonry::kurbo::Rect::ZERO, 0.0);
         } else {
             let hover = self
                 .hover
                 .visible()
                 .map(|(anchor, text)| (anchor, text.to_string()));
-            let rect = hover
+            let scroll = self.hover.scroll();
+            let (rect, content_height) = hover
                 .and_then(|(anchor, text)| {
-                    self.paint_markdown_balloon(ctx, painter, &text, anchor, 0.0)
+                    self.paint_markdown_balloon(ctx, painter, &text, anchor, scroll)
                 })
-                .map_or(masonry::kurbo::Rect::ZERO, |result| result.balloon_rect);
-            self.hover.set_painted_rect(rect);
+                .map_or((masonry::kurbo::Rect::ZERO, 0.0), |result| {
+                    (result.balloon_rect, result.content_height)
+                });
+            self.hover.set_painted_geometry(rect, content_height);
         }
 
         // 6. Sticky gutter - painted AFTER text content so it covers scrolled text

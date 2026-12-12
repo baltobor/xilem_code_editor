@@ -221,6 +221,8 @@ pub struct CodeEditorWidget {
 
 mod builders;
 mod hover;
+#[cfg(test)]
+mod hover_tests;
 mod viewport_scroll;
 mod widget_mut;
 
